@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Control Unicode Converter</title>
+<body style="margin:0;padding:24px;font-family:Arial,sans-serif;background:#151515;color:#f5f5f5">
+<main style="max-width:900px;margin:auto">
+<h1>🔣 Control Unicode Converter</h1>
+<p>Type or paste text. Actual control characters (NUL, BEL, TAB, LF, CR, ESC, etc.) are preserved, and their Unicode symbols are added immediately after them.</p>
+<label for="inputText">Texto de entrada</label>
+<textarea id="inputText" oninput="convert(this.value)" placeholder="Paste or type text here..." style="display:block;width:100%;min-height:145px;box-sizing:border-box;margin:8px 0 16px;padding:14px;background:#252525;color:white;border:2px solid #666;border-radius:9px;font:16px monospace"></textarea>
+<div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:18px">
+<button onclick="insertExample()" style="padding:10px 15px;border:0;border-radius:7px;background:#444;color:white;cursor:pointer">🧪 Insert test</button>
+<button onclick="clearAll()" style="padding:10px 15px;border:0;border-radius:7px;background:#444;color:white;cursor:pointer">🗑️ Clear</button>
+</div>
+<h2>🔄 Result — original control + Unicode</h2>
+<div id="result" style="min-height:75px;white-space:pre-wrap;overflow-wrap:anywhere;padding:14px;background:#252525;border:2px solid #16c784;border-radius:9px;font:18px monospace"></div>
+<p id="count" style="color:#8ee6bd">0 controls detected</p>
+<button onclick="copyResult()" style="padding:11px 16px;border:0;border-radius:7px;background:#16c784;color:#07150e;font-weight:bold;cursor:pointer">📋 Copy result</button>
+<h2>🧬 Original text preserved</h2>
+<pre id="originalText" style="min-height:45px;white-space:pre-wrap;overflow-wrap:anywhere;padding:14px;background:#252525;border:1px solid #555;border-radius:9px;color:#bbb;font:14px monospace"></pre>
+<p style="color:#aaa;font-size:13px">The result contains the original control character followed by its Unicode symbol. Some controls, such as LF and TAB, may still create line breaks or tab spacing when displayed. The original text is preserved separately.</p>
+</main>
+<script>
+const symbols = {
+  0:'␀',1:'␁',2:'␂',3:'␃',4:'␄',5:'␅',6:'␆',
+  7:'⍾ | ␇',8:'⌫ | ␈',9:'⇥ | ␉',10:'␊',11:'␋',
+  12:'␌',13:'␍',14:'␎',15:'␏',16:'␐',17:'␑',
+  18:'␒',19:'␓',20:'␔',21:'␕',22:'␖',23:'␗',
+  24:'⌧ | ␘',25:'␙',26:'␚',27:'⎋ | ␛',
+  28:'␜',29:'␝',30:'␞',31:'␟',127:'⌦ | ␡'
+};
+let originalText = '';
+function convert(value) {
+  originalText = value;
+  let result = '';
+  let total = 0;
+  for (const character of value) {
+    const codePoint = character.codePointAt(0);
+    result += character;
+    if (Object.prototype.hasOwnProperty.call(symbols, codePoint)) {
+      result += symbols[codePoint];
+      total++;
+    }
+  }
+  document.getElementById('result').textContent = result;
+  document.getElementById('originalText').textContent = escapeControls(value);
+  document.getElementById('count').textContent = total + ' control(s) detected';
+}
+function escapeControls(value) {
+  return Array.from(value).map(character => {
+    const codePoint = character.codePointAt(0);
+    if (codePoint <= 0x1F || codePoint === 0x7F) return '\\u' + codePoint.toString(16).toUpperCase().padStart(4,'0');
+    return character;
+  }).join('');
+}
+function insertExample() {
+  const test = 'A' + String.fromCharCode(7) + 'B' + String.fromCharCode(9) + 'C' + String.fromCharCode(27) + 'D' + String.fromCharCode(127);
+  document.getElementById('inputText').value = test;
+  convert(test);
+}
+function clearAll() {
+  document.getElementById('inputText').value = '';
+  convert('');
+}
+function copyResult() {
+  const text = document.getElementById('result').textContent;
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(text);
+  } else {
+    const area = document.createElement('textarea');
+    area.value = text;
+    document.body.appendChild(area);
+    area.select();
+    document.execCommand('copy');
+    area.remove();
+  }
+}
+</script>
+</body>
+</html>
